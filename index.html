@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1e3a8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rotazioni Volley">
+<title>Lavagna Tattica - Rotazioni Pallavolo</title>
+<style>
+  :root {
+    --bg: #eef2f6; --card: #ffffff;
+    --header-bg: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    --primary: #1d4ed8; --secondary: #be123c;
+    --court-wood: #f8e5c8; --court-wood-alt: #f3d9b1;
+    --net: #0f172a; --border: #cbd5e1;
+    --setter-bg: linear-gradient(135deg, #fef08a 0%, #fde047 100%);
+    --setter-border: #ca8a04;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg);
+    margin: 0;
+    padding: 12px;
+    color: #1e293b;
+    overscroll-behavior-y: contain;
+  }
+
+  /* Barra controlli su una sola riga */
+  .controls {
+    background: var(--card);
+    padding: 10px 14px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    border: 1px solid #e2e8f0;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .control-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+  .control-group label {
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    color: #475569;
+    white-space: nowrap;
+  }
+  select, input {
+    padding: 6px 8px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #0f172a;
+    background-color: #f8fafc;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  select:focus, input:focus {
+    outline: none;
+    border-color: var(--primary);
+    background-color: #ffffff;
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
+  }
+
+  /* Pulsanti scelta rapida P1-P6-P5-P4-P3-P2 */
+  .pos-btn-group {
+    display: inline-flex;
+    background: #f1f5f9;
+    padding: 2px;
+    border-radius: 8px;
+    border: 1.5px solid #cbd5e1;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .pos-btn {
+    padding: 5px 7px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 800;
+    border: none;
+    cursor: pointer;
+    background: transparent;
+    color: #475569;
+    box-shadow: none;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .pos-btn:hover { background: #e2e8f0; color: #0f172a; }
+  .pos-btn.active-a { background: var(--primary); color: #ffffff; box-shadow: 0 2px 4px rgba(29, 78, 216, 0.3); }
+  .pos-btn.active-b { background: var(--secondary); color: #ffffff; box-shadow: 0 2px 4px rgba(190, 18, 60, 0.3); }
+
+  button {
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    border: none;
+    cursor: pointer;
+    color: white;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: transform 0.1s, box-shadow 0.2s;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  button:active { transform: translateY(1px); }
+  button.btn-swap { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #0f172a; padding: 7px 9px; font-weight: 800; }
+  button.btn-edit { background: linear-gradient(135deg, #059669 0%, #047857 100%); }
+  button.btn-print { background: linear-gradient(135deg, #334155 0%, #1e293b 100%); }
+  button.btn-fs { background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%); }
+  button.btn-install { background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); display: none; }
+
+  #install-help {
+    display: none;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e3a8a;
+    padding: 10px 14px;
+    border-radius: 10px;
+    margin-bottom: 14px;
+    font-size: 13.5px;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  #editor-panel { display: none; background: var(--card); padding: 18px; border-radius: 12px; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.1); margin-bottom: 18px; border: 1px solid #cbd5e1; border-top: 4px solid #059669; }
+  .editor-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid #e2e8f0; }
+  .editor-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .roster-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+    max-height: 72vh;
+    overflow-y: auto;
+    padding-right: 4px;
+    align-items: start;
+  }
+  .roster-box {
+    background: #f8fafc;
+    padding: 14px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .roster-box-header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #e2e8f0;
+    min-width: 0;
+  }
+  .roster-box-header input {
+    width: 100%;
+    min-width: 0;
+    height: 34px;
+    line-height: 1.2;
+  }
+  .roster-box-header button {
+    height: 34px;
+    flex-shrink: 0;
+  }
+  .roster-row {
+    display: grid;
+    grid-template-columns: 132px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+  }
+  .roster-row label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #475569;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.2;
+  }
+  .roster-row input {
+    width: 100%;
+    min-width: 0;
+    height: 34px;
+    line-height: 1.2;
+    text-transform: uppercase;
+    padding: 6px 10px;
+  }
+  .match-header { text-align: center; background: var(--header-bg); color: #ffffff; padding: 11px 16px; border-radius: 12px; margin-bottom: 16px; font-size: 16.5px; font-weight: 800; letter-spacing: 0.7px; box-shadow: 0 4px 12px rgba(30, 58, 138, 0.2); }
+  .phase-title { font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; margin: 18px 0 10px 0; padding: 8px 14px; background: #ffffff; border-left: 5px solid var(--primary); border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.04); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+  .phase-title span:last-child { font-size: 12px; font-weight: 600; color: #64748b; text-transform: none; letter-spacing: 0; }
+  .courts-container { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+
+  @media (max-width: 1200px) {
+    .courts-container { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 768px) {
+    body { padding: 8px; }
+    .controls { padding: 8px 10px; gap: 6px; }
+    .match-header { font-size: 14.5px; padding: 9px 12px; margin-bottom: 12px; }
+    .phase-title { font-size: 12.5px; margin: 14px 0 8px 0; padding: 7px 10px; }
+    .courts-container { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .cell { font-size: 13.5px; padding: 8px 1px; }
+    .court-top-info { font-size: 13px; padding: 6px 3px; }
+  }
+
+  .court-card { background: var(--card); border: 2px solid #1e293b; border-radius: 10px; overflow: hidden; text-align: center; box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08); transition: transform 0.15s ease; }
+  .court-card:hover { transform: translateY(-2px); }
+  .court-top-info { background: #1e293b; color: #f8fafc; padding: 7px 4px; font-size: 14.5px; font-weight: 900; letter-spacing: 0.3px; }
+  .half-court { display: grid; grid-template-columns: repeat(3, 1fr); background: repeating-linear-gradient(90deg, var(--court-wood), var(--court-wood) 14px, var(--court-wood-alt) 14px, var(--court-wood-alt) 28px); padding: 4px; gap: 4px; }
+  .cell { background: rgba(255, 255, 255, 0.94); padding: 9px 1px; border-radius: 5px; font-size: 14.5px; font-weight: 900; letter-spacing: -0.2px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); border: 1px solid rgba(255,255,255,0.6); }
+  .team-a-text { color: var(--primary); border-bottom: 2.5px solid #93c5fd; }
+  .team-b-text { color: var(--secondary); border-bottom: 2.5px solid #fda4af; }
+  .bp-badge { background: var(--setter-bg) !important; border: 1.5px solid var(--setter-border) !important; color: #713f12 !important; box-shadow: 0 2px 4px rgba(202, 138, 4, 0.25); }
+  .net-divider { background: repeating-linear-gradient(45deg, #0f172a, #0f172a 5px, #334155 5px, #334155 10px); color: #ffffff; font-size: 10px; font-weight: 800; padding: 4px 0; letter-spacing: 1.5px; border-top: 2px solid #ffffff; border-bottom: 2px solid #ffffff; }
+
+  @media print {
+    body { background: white; padding: 0; }
+    .controls, #editor-panel, #install-help { display: none !important; }
+    .match-header { background: #1e293b !important; color: black !important; border: 2px solid black; padding: 6px; margin-bottom: 10px; font-size: 14px; }
+    .phase-title { margin: 8px 0 6px 0; padding: 4px 8px; border: 1px solid #94a3b8; box-shadow: none; }
+    .courts-container { grid-template-columns: repeat(6, 1fr) !important; gap: 6px; }
+    .court-card { border: 1.5px solid black; box-shadow: none; border-radius: 4px; page-break-inside: avoid; }
+    .court-top-info { background: #1e293b !important; color: white !important; padding: 5px 2px; font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .half-court { background: #f8fafc !important; padding: 2px; gap: 2px; }
+    .cell { padding: 6px 1px; font-size: 12.5px; border: 1px solid #cbd5e1; box-shadow: none; }
+    .bp-badge { background: #fef08a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .net-divider { background: #0f172a !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="controls">
+  <div class="control-group">
+    <label><strong>Intestazione:</strong></label>
+    <input type="text" id="customHeader" placeholder="Es. SERIE B..." oninput="onHeaderInput()" style="width: 115px; text-transform: uppercase;">
+  </div>
+  <div class="control-group">
+    <label><strong>Battuta:</strong></label>
+    <select id="teamA" onchange="renderAll()"></select>
+    <div class="pos-btn-group" id="posA-group" title="Posizione Palleggiatore Squadra in Battuta">
+      <button type="button" class="pos-btn" data-val="P1" onclick="setPos('A', 'P1')">P1</button>
+      <button type="button" class="pos-btn" data-val="P6" onclick="setPos('A', 'P6')">P6</button>
+      <button type="button" class="pos-btn" data-val="P5" onclick="setPos('A', 'P5')">P5</button>
+      <button type="button" class="pos-btn active-a" data-val="P4" onclick="setPos('A', 'P4')">P4</button>
+      <button type="button" class="pos-btn" data-val="P3" onclick="setPos('A', 'P3')">P3</button>
+      <button type="button" class="pos-btn" data-val="P2" onclick="setPos('A', 'P2')">P2</button>
+    </div>
+  </div>
+  <button class="btn-swap" onclick="swapTeams()" title="Inverti Squadra in Battuta e Squadra in Ricezione">⇄ Inverti</button>
+  <div class="control-group">
+    <label><strong>Ricezione:</strong></label>
+    <select id="teamB" onchange="renderAll()"></select>
+    <div class="pos-btn-group" id="posB-group" title="Posizione Palleggiatore Squadra in Ricezione">
+      <button type="button" class="pos-btn active-b" data-val="P1" onclick="setPos('B', 'P1')">P1</button>
+      <button type="button" class="pos-btn" data-val="P6" onclick="setPos('B', 'P6')">P6</button>
+      <button type="button" class="pos-btn" data-val="P5" onclick="setPos('B', 'P5')">P5</button>
+      <button type="button" class="pos-btn" data-val="P4" onclick="setPos('B', 'P4')">P4</button>
+      <button type="button" class="pos-btn" data-val="P3" onclick="setPos('B', 'P3')">P3</button>
+      <button type="button" class="pos-btn" data-val="P2" onclick="setPos('B', 'P2')">P2</button>
+    </div>
+  </div>
+  <div class="control-group">
+    <button class="btn-edit" onclick="toggleEditor()">✏️ Sestetti</button>
+    <button class="btn-fs" onclick="toggleFullscreen()" title="Schermo intero">⛶ Schermo</button>
+    <button class="btn-install" id="btn-install" onclick="installApp()" title="Installa app">📲 App</button>
+    <button class="btn-print" onclick="window.print()">🖨️ Stampa</button>
+  </div>
+</div>
+
+<div id="install-help">
+  <span><strong>Installa come App:</strong> su iPhone/iPad tocca <em>Condividi</em> → <em>Aggiungi a Home</em>; su Android/PC usa il menu del browser per installare l'app.</span>
+  <button type="button" onclick="document.getElementById('install-help').style.display='none'" style="background:#1e3a8a; padding:4px 9px; font-size:12px;">OK</button>
+</div>
+
+<div id="editor-panel">
+  <div class="editor-toolbar">
+    <strong>Tutte le squadre (salvataggio automatico attivo):</strong>
+    <div class="editor-actions">
+      <button type="button" onclick="addNewTeam()" style="background:#059669; padding:6px 11px; font-size:13px;">➕ Aggiungi Squadra</button>
+      <button type="button" onclick="exportTeams()" style="background:#0284c7; padding:6px 11px; font-size:13px;">📤 Esporta Squadre</button>
+      <button type="button" onclick="document.getElementById('importFile').click()" style="background:#4f46e5; padding:6px 11px; font-size:13px;">📥 Importa Squadre</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importTeams(event)">
+      <button type="button" onclick="toggleEditor()" style="background:#dc2626; padding:6px 12px; font-size:13px;">Chiudi</button>
+    </div>
+  </div>
+  <div class="roster-grid" id="editor-inputs"></div>
+</div>
+<div class="match-header" id="match-title"></div>
+<div class="phase-title"><span>🏐 FASE 1: BATTUTA (BATT)</span><span>Sfondo Giallo = Palleggiatore (P) | Sottolineato = Al Servizio</span></div>
+<div class="courts-container" id="batt-container"></div>
+<div class="phase-title"><span>🛡️ FASE 2: RICEZIONE (RICE)</span><span>Sfondo Giallo = Palleggiatore (P) | Sottolineato = Al Servizio</span></div>
+<div class="courts-container" id="rice-container"></div>
+
+<script>
+const defaultTeamsDB = {
+  "TUSCANIA":      { P: "MARRAZZO", S1: "FANTAUZZO", C2: "SIMONI", O: "BUZZELLI", S2: "BORZACCONI", C1: "FESTI" },
+  "PERUGIA":       { P: "GRASSI", S1: "GIOVAGNOLI", C2: "FOSSA", O: "PELLICORI", S2: "MARETTI", C1: "SEVERINI" },
+  "AREZZO":        { P: "PALL", S1: "SCH V", C2: "CENT L", O: "OPPO", S2: "SCH L", C1: "CENT V" },
+  "ARNO":          { P: "BERBERI", S1: "COLLI", C2: "CENT L", O: "DA PRATO", S2: "NICOTRA", C1: "CENT V" },
+  "CAMAIORE":      { P: "LEONI", S1: "POLI", C2: "SALVADORI", O: "PAOLETTI", S2: "MELLANO", C1: "CAPRONI" },
+  "CASCIA":        { P: "SCROLLAVEZZA", S1: "BEVILACQUA", C2: "RIZZO", O: "BEGHELLI", S2: "DISIDORO", C1: "PAHAOR" },
+  "CECINA":        { P: "PALL", S1: "SCH V", C2: "CENT L", O: "OPPO", S2: "SCH L", C1: "CENT V" },
+  "CIVITA":        { P: "MONTI", S1: "GALLIANI", C2: "DICERBO", O: "DE SANTIS", S2: "OTTAVIANI", C1: "CECCOBELLO" },
+  "GROSSETO":      { P: "CORDANO", S1: "ALESSANDRINI", C2: "DEMATTEIS", O: "PELLEGRINO", S2: "ROSSI", C1: "IELASI" },
+  "MASSA":         { P: "PARDI", S1: "LUCARELLI", C2: "RUSTEGHI", O: "BRIGLIA", S2: "MOSCA", C1: "PASSINO" },
+  "PONTEDERA":     { P: "PANTALEI", S1: "LAZZERI", C2: "POZZA", O: "MOLESTI", S2: "MIGLIETTA", C1: "LUSORI" },
+  "SESTO":         { P: "CORTI", S1: "DELLAVOLPE", C2: "BRUNI", O: "CATALANO", S2: "DEL CAMPO", C1: "GIAMPETRI" },
+  "SIENA":         { P: "PALL", S1: "SCH V", C2: "CENT L", O: "OPPO", S2: "SCH L", C1: "CENT V" },
+  "NUOVA SQUADRA": { P: "P", S1: "S1", C2: "C2", O: "O", S2: "S2", C1: "C1" }
+};
+const STORAGE_KEY_DB = "volley_rotazioni_teams_v1";
+const STORAGE_KEY_STATE = "volley_rotazioni_state_v1";
+let teamsDB = {};
+let currentPosA = "P4";
+let currentPosB = "P1";
+const zonesOrder = ["P1", "P6", "P5", "P4", "P3", "P2"];
+const rolesCycle = ["P", "C1", "S2", "O", "C2", "S1"];
+
+/* --- Supporto PWA (manifesto + service worker inline) --- */
+let deferredPrompt = null;
+function setupPWA() {
+  const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="#1e3a8a"/><circle cx="96" cy="96" r="58" fill="none" stroke="#fde047" stroke-width="8"/><path d="M44 72 Q96 105 148 72 M48 124 Q96 86 144 124 M96 38 L96 154" fill="none" stroke="#ffffff" stroke-width="6"/></svg>`;
+  const iconUrl = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgIcon)));
+
+  const linkIcon = document.createElement("link");
+  linkIcon.rel = "apple-touch-icon";
+  linkIcon.href = iconUrl;
+  document.head.appendChild(linkIcon);
+
+  const manifest = {
+    name: "Lavagna Tattica - Rotazioni Pallavolo",
+    short_name: "Rotazioni Volley",
+    start_url: "./",
+    display: "standalone",
+    background_color: "#eef2f6",
+    theme_color: "#1e3a8a",
+    icons: [{ src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" }]
+  };
+  const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+  const manifestLink = document.createElement("link");
+  manifestLink.rel = "manifest";
+  manifestLink.href = URL.createObjectURL(manifestBlob);
+  document.head.appendChild(manifestLink);
+
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    const swCode = `
+      const CACHE = "volley-rotazioni-v2";
+      self.addEventListener("install", e => {
+        e.waitUntil(caches.open(CACHE).then(c => c.addAll(["./"])));
+        self.skipWaiting();
+      });
+      self.addEventListener("fetch", e => {
+        if (e.request.method !== "GET") return;
+        e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+      });
+    `;
+    const swBlob = new Blob([swCode], { type: "application/javascript" });
+    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+  }
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    const btn = document.getElementById("btn-install");
+    if (btn) btn.style.display = "inline-flex";
+  });
+
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  if (isIOS && !isStandalone) {
+    const help = document.getElementById("install-help");
+    if (help) help.style.display = "flex";
+  }
+}
+
+function installApp() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.finally(() => {
+      deferredPrompt = null;
+      document.getElementById("btn-install").style.display = "none";
+    });
+  } else {
+    const help = document.getElementById("install-help");
+    if (help) help.style.display = help.style.display === "flex" ? "none" : "flex";
+  }
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+    const el = document.documentElement;
+    if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+  } else {
+    if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+  }
+}
+
+function exportTeams() {
+  const payload = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    teams: teamsDB
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "squadre_volley.json";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function importTeams(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      const importedData = parsed.teams ? parsed.teams : parsed;
+      if (!importedData || typeof importedData !== "object") throw new Error("Formato non valido");
+
+      let count = 0;
+      Object.keys(importedData).forEach(function(teamKey) {
+        const entry = importedData[teamKey];
+        if (entry && typeof entry === "object") {
+          const cleanName = teamKey.trim().toUpperCase();
+          if (cleanName) {
+            teamsDB[cleanName] = {
+              P: String(entry.P || ""),
+              S1: String(entry.S1 || ""),
+              C2: String(entry.C2 || ""),
+              O: String(entry.O || ""),
+              S2: String(entry.S2 || ""),
+              C1: String(entry.C1 || "")
+            };
+            count++;
+          }
+        }
+      });
+
+      if (count === 0) throw new Error("Nessuna squadra trovata nel file");
+      populateSelects(document.getElementById("teamA").value, document.getElementById("teamB").value);
+      renderAll();
+      alert("Importate con successo " + count + " squadre!");
+    } catch (err) {
+      alert("Errore durante l'importazione: verifica che il file JSON sia valido.");
+    } finally {
+      event.target.value = "";
+    }
+  };
+  reader.readAsText(file);
+}
+
+function addNewTeam() {
+  let baseName = "NUOVA SQUADRA";
+  let name = baseName;
+  let counter = 2;
+  while (teamsDB[name]) {
+    name = baseName + " " + counter;
+    counter++;
+  }
+  teamsDB[name] = { P: "P", S1: "S1", C2: "C2", O: "O", S2: "S2", C1: "C1" };
+  populateSelects(document.getElementById("teamA").value, document.getElementById("teamB").value);
+  renderAll();
+}
+
+function setPos(teamSide, val, skipRender = false) {
+  if (teamSide === 'A') {
+    currentPosA = val;
+    document.querySelectorAll('#posA-group .pos-btn').forEach(btn => {
+      btn.classList.toggle('active-a', btn.dataset.val === val);
+    });
+  } else {
+    currentPosB = val;
+    document.querySelectorAll('#posB-group .pos-btn').forEach(btn => {
+      btn.classList.toggle('active-b', btn.dataset.val === val);
+    });
+  }
+  if (!skipRender) renderAll();
+}
+
+function loadSavedData() {
+  try {
+    const savedDB = localStorage.getItem(STORAGE_KEY_DB);
+    teamsDB = savedDB ? JSON.parse(savedDB) : JSON.parse(JSON.stringify(defaultTeamsDB));
+  } catch (e) { teamsDB = JSON.parse(JSON.stringify(defaultTeamsDB)); }
+}
+function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(teamsDB));
+    localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify({
+      teamA: document.getElementById("teamA").value, teamB: document.getElementById("teamB").value,
+      posA: currentPosA, posB: currentPosB,
+      header: document.getElementById("customHeader").value
+    }));
+  } catch (e) {}
+}
+function getSortedTeamNames() {
+  return Object.keys(teamsDB).sort(function(a, b) {
+    return a.localeCompare(b, "it", { sensitivity: "base" });
+  });
+}
+function populateSelects(selAVal, selBVal) {
+  const selA = document.getElementById("teamA");
+  const selB = document.getElementById("teamB");
+  selA.innerHTML = ""; selB.innerHTML = "";
+  const keys = getSortedTeamNames();
+  const validA = keys.includes(selAVal) ? selAVal : keys[0];
+  const validB = keys.includes(selBVal) ? selBVal : (keys[1] || keys[0]);
+  keys.forEach(function(team) {
+    selA.add(new Option(team, team, false, team === validA));
+    selB.add(new Option(team, team, false, team === validB));
+  });
+}
+
+function init() {
+  setupPWA();
+  loadSavedData();
+  let savedState = null;
+  try { const raw = localStorage.getItem(STORAGE_KEY_STATE); if (raw) savedState = JSON.parse(raw); } catch (e) {}
+  populateSelects(savedState ? savedState.teamA : "TUSCANIA", savedState ? savedState.teamB : "PERUGIA");
+  if (savedState) {
+    if (savedState.posA) setPos('A', savedState.posA, true);
+    if (savedState.posB) setPos('B', savedState.posB, true);
+    if (savedState.header !== undefined) document.getElementById("customHeader").value = savedState.header;
+  }
+  renderAll();
+}
+function swapTeams() {
+  const selA = document.getElementById("teamA");
+  const selB = document.getElementById("teamB");
+
+  const tempTeam = selA.value;
+  selA.value = selB.value;
+  selB.value = tempTeam;
+
+  const tempPos = currentPosA;
+  setPos('A', currentPosB, true);
+  setPos('B', tempPos, true);
+
+  renderAll();
+}
+function clearSingleTeam(teamKey) {
+  let newName = "SQUADRA VUOTA";
+  let counter = 1;
+  while (teamsDB[newName] && newName !== teamKey) {
+    counter++;
+    newName = "SQUADRA VUOTA " + counter;
+  }
+  const emptyRoster = { P: "", S1: "", C2: "", O: "", S2: "", C1: "" };
+  const curA = document.getElementById("teamA").value;
+  const curB = document.getElementById("teamB").value;
+  const updatedDB = {};
+  Object.keys(teamsDB).forEach(function(k) {
+    if (k === teamKey) { updatedDB[newName] = emptyRoster; }
+    else { updatedDB[k] = teamsDB[k]; }
+  });
+  teamsDB = updatedDB;
+  populateSelects(curA === teamKey ? newName : curA, curB === teamKey ? newName : curB);
+  renderAll();
+}
+function abbr(name) { const clean = (name || "").trim().substring(0, 5).toUpperCase(); return clean || "-"; }
+function getLineupZones(teamName, setterZone) {
+  const roster = teamsDB[teamName];
+  const startIdx = zonesOrder.indexOf(setterZone);
+  const zoneMap = {};
+  for (let i = 0; i < 6; i++) {
+    const z = zonesOrder[(startIdx + i) % 6];
+    const r = rolesCycle[i];
+    zoneMap[z] = { name: abbr(roster[r]), isSetter: (r === "P") };
+  }
+  return zoneMap;
+}
+function nextZone(currentSetterZone, steps) { return zonesOrder[(zonesOrder.indexOf(currentSetterZone) + steps) % 6]; }
+function createHalfCourt(cellsData, colorClass) {
+  const half = document.createElement("div");
+  half.className = "half-court";
+  cellsData.forEach(function(c) {
+    const cell = document.createElement("div");
+    cell.className = "cell " + colorClass + (c.isSetter ? " bp-badge" : "");
+    if (c.isServer) { cell.style.textDecoration = "underline"; cell.style.boxShadow = "inset 0 0 0 2px #111827"; }
+    cell.textContent = c.name;
+    half.appendChild(cell);
+  });
+  return half;
+}
+function buildCourtElement(rotNum, teamA, zA, teamB, zB, isBattuta) {
+  const mapA = getLineupZones(teamA, zA); const mapB = getLineupZones(teamB, zB);
+  const topCells = [
+    { name: mapA["P1"].name, isSetter: mapA["P1"].isSetter, isServer: isBattuta },
+    { name: mapA["P6"].name, isSetter: mapA["P6"].isSetter, isServer: false },
+    { name: mapA["P5"].name, isSetter: mapA["P5"].isSetter, isServer: false },
+    { name: mapA["P2"].name, isSetter: mapA["P2"].isSetter, isServer: false },
+    { name: mapA["P3"].name, isSetter: mapA["P3"].isSetter, isServer: false },
+    { name: mapA["P4"].name, isSetter: mapA["P4"].isSetter, isServer: false }
+  ];
+  const botCells = [
+    { name: mapB["P4"].name, isSetter: mapB["P4"].isSetter, isServer: false },
+    { name: mapB["P3"].name, isSetter: mapB["P3"].isSetter, isServer: false },
+    { name: mapB["P2"].name, isSetter: mapB["P2"].isSetter, isServer: false },
+    { name: mapB["P5"].name, isSetter: mapB["P5"].isSetter, isServer: false },
+    { name: mapB["P6"].name, isSetter: mapB["P6"].isSetter, isServer: false },
+    { name: mapB["P1"].name, isSetter: mapB["P1"].isSetter, isServer: !isBattuta }
+  ];
+  const card = document.createElement("div"); card.className = "court-card";
+  const info = document.createElement("div"); info.className = "court-top-info";
+  info.textContent = "ROT " + rotNum + " (" + zA + " vs " + zB + ")";
+  card.appendChild(info); card.appendChild(createHalfCourt(topCells, "team-a-text"));
+  const net = document.createElement("div"); net.className = "net-divider"; net.textContent = "RETE";
+  card.appendChild(net); card.appendChild(createHalfCourt(botCells, "team-b-text"));
+  return card;
+}
+function onHeaderInput() { updateCourtsOnly(); saveData(); }
+function updateCourtsOnly() {
+  const teamA = document.getElementById("teamA").value; const teamB = document.getElementById("teamB").value;
+  const startPosA = currentPosA; const startPosB = currentPosB;
+  const customText = document.getElementById("customHeader").value.trim().toUpperCase();
+  document.getElementById("match-title").textContent = (customText ? customText + " | " : "") + teamA + " (" + startPosA + ") VS " + teamB + " (" + startPosB + ")";
+  const battContainer = document.getElementById("batt-container"); const riceContainer = document.getElementById("rice-container");
+  battContainer.innerHTML = ""; riceContainer.innerHTML = "";
+  for (let r = 0; r < 6; r++) {
+    const curPosA = nextZone(startPosA, r); const curPosB = nextZone(startPosB, r);
+    battContainer.appendChild(buildCourtElement(r + 1, teamA, curPosA, teamB, curPosB, true));
+    riceContainer.appendChild(buildCourtElement(r + 1, teamA, curPosA, teamB, curPosB, false));
+  }
+}
+function renderAll() { updateCourtsOnly(); renderEditorInputs(); saveData(); }
+function toggleEditor() { const panel = document.getElementById("editor-panel"); panel.style.display = panel.style.display === "block" ? "none" : "block"; }
+function renameTeam(oldName, newName) {
+  const cleanName = newName.trim().toUpperCase();
+  if (!cleanName || cleanName === oldName || teamsDB[cleanName]) return false;
+  const curA = document.getElementById("teamA").value;
+  const curB = document.getElementById("teamB").value;
+  const updatedDB = {};
+  Object.keys(teamsDB).forEach(function(k) { updatedDB[k === oldName ? cleanName : k] = teamsDB[k]; });
+  teamsDB = updatedDB;
+  populateSelects(curA === oldName ? cleanName : curA, curB === oldName ? cleanName : curB);
+  renderAll();
+  return true;
+}
+function buildEditorBox(teamName) {
+  const rolesLabels = { P: "Palleggiatore (P)", S1: "Schiacc. V (S1)", C2: "Centrale L (C2)", O: "Opposto (O)", S2: "Schiacc. L (S2)", C1: "Centrale V (C1)" };
+  const box = document.createElement("div"); box.className = "roster-box";
+  let currentKey = teamName;
+
+  const headerDiv = document.createElement("div"); headerDiv.className = "roster-box-header";
+  const nameInp = document.createElement("input"); nameInp.type = "text"; nameInp.value = teamName;
+  nameInp.style.fontWeight = "bold"; nameInp.style.color = "#1e3a8a"; nameInp.style.textTransform = "uppercase";
+  nameInp.onchange = function() {
+    if (!renameTeam(currentKey, nameInp.value)) {
+      nameInp.value = currentKey;
+    }
+  };
+  headerDiv.appendChild(nameInp);
+
+  const clearBtn = document.createElement("button");
+  clearBtn.textContent = "🧹 Pulisci";
+  clearBtn.title = "Pulisci i campi di questa squadra";
+  clearBtn.style.background = "#0284c7"; clearBtn.style.padding = "0 10px"; clearBtn.style.fontSize = "12px";
+  clearBtn.onclick = function() { clearSingleTeam(currentKey); };
+  headerDiv.appendChild(clearBtn);
+  box.appendChild(headerDiv);
+
+  Object.keys(rolesLabels).forEach(function(role) {
+    const row = document.createElement("div"); row.className = "roster-row";
+    const lbl = document.createElement("label"); lbl.textContent = rolesLabels[role] + ":"; row.appendChild(lbl);
+    const inp = document.createElement("input"); inp.type = "text"; inp.value = teamsDB[currentKey][role];
+    inp.oninput = function() { teamsDB[currentKey][role] = inp.value; updateCourtsOnly(); saveData(); };
+    row.appendChild(inp); box.appendChild(row);
+  });
+  return box;
+}
+function renderEditorInputs() {
+  const editorContainer = document.getElementById("editor-inputs"); editorContainer.innerHTML = "";
+  getSortedTeamNames().forEach(function(teamName) {
+    editorContainer.appendChild(buildEditorBox(teamName));
+  });
+}
+init();
+</script>
+</body>
+</html>
